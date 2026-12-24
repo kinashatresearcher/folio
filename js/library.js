@@ -74,7 +74,8 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       const look = chooseLook(id, m.title, analysis);
       const firstPage = await doc.getPage(1);
       const firstText = await firstPage.getTextContent();
-      const rtl = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test([m.title, m.author, file.name, ...firstText.items.map((item) => item.str)].join(' '));
+      // This library is used for Arabic books: default every imported PDF to right-to-left.
+      const rtl = true;
       const meta = {
         id,
         rtl,
@@ -161,7 +162,7 @@ async function makeBook(file, buf, fingerprint, step) {
       toneV: TONE_V,
       inner: 1,
       text: saidOf(made, choice),
-      ...(made.rtl ? { rtl: true } : {}),
+      rtl: true,
     };
     meta.spread = startOf(meta);
     return { meta, pdf, cover: coverBlob, made: { src, srcName: file.name, map: made.map } };
