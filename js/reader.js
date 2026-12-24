@@ -1100,22 +1100,21 @@ export class Reader {
     }
     switch (k) {
       case 'ArrowRight':
-        this.next();
-        return true;
-      case 'ArrowLeft':
-        this.prev();
-        return true;
-      // (reading on: to the left in a book that is read from right to left)
-      case 'PageDown':
-      case ' ':
         this.meta.rtl ? this.prev() : this.next();
         return true;
-      case 'PageUp':
+      case 'ArrowLeft':
         this.meta.rtl ? this.next() : this.prev();
+        return true;
+      case 'PageDown':
+      case ' ':
+        this.next();
+        return true;
+      case 'PageUp':
+        this.prev();
         return true;
       case 'Home':
       case 'End':
-        this.jumpTo((k === 'End') === !this.meta.rtl ? this.d.leaves : 0);
+        this.jumpTo(k === 'End' ? this.d.leaves : 0);
         return true;
       case 'Enter':
       case 'F3':
