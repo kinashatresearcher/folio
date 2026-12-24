@@ -158,6 +158,8 @@ export class OpenBook {
     this.mats = mats;
     this.group = new THREE.Group();
     this.group.name = 'open book';
+    // Match the Arabic binding: hinge/spine on the right, without mirroring page artwork.
+    this.group.scale.x = -1;
     this.field = new LightField();
     this.rest = new Rest(); // where the two pages lie
     this.pockets = new LeafLight();
