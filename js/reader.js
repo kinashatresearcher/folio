@@ -997,8 +997,8 @@ export class Reader {
   sidesOf(k) {
     const { from, pages } = this.d;
     const on = (n) => (n >= firstInside(from) && n <= pages ? n : null);
-    const pair = [on(2 * k + from), on(2 * k + from + 1)];
-    return this.meta && this.meta.rtl ? pair.reverse() : pair;
+    // The front of a leaf lies on the right; its back lies on the left in both reading directions.
+    return [on(2 * k + from), on(2 * k + from + 1)];
   }
   leafWith(n) {
     return Math.floor((n - this.d.from) / 2);
