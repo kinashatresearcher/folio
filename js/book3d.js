@@ -531,6 +531,9 @@ export class BookModel {
     this.d = d;
     this.group = new THREE.Group();
     this.group.name = 'book';
+    // Arabic binding: reflect the book across its vertical centre plane.
+    // Geometry/UVs move together, so cover and spine lettering remain readable.
+    this.group.scale.x = -1;
     this.back = new THREE.Mesh(boardGeometry(d.Wc, d.Hc, d.bt, 1), [mats.cloth, mats.endpaper, mats.back]);
     this.back.position.set(d.jb + d.Wc / 2, 0, -d.bt / 2);
     this.front = new THREE.Mesh(boardGeometry(d.Wc, d.Hc, d.bt, -1), [mats.cloth, mats.endpaper, mats.cover]);
