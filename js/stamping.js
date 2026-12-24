@@ -589,7 +589,7 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   const k = H / 23; // everything in proportion to a book 23 cm high
   const die = dieOf(look);
   const title = readableText(meta.title || '');
-  const author = readableText(meta.author || '');
+  const authorText = readableText(meta.author || '');
   const label = style === 'mono' ? labelOf(look, title) : null;
   const flat = Math.min(face, arc);
   const mid = arc / 2;
@@ -629,7 +629,7 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   x.translate(mid, 0);
   x.rotate(Math.PI / 2);
   const [main, rest] = titleParts(title);
-  const who = names(author);
+  const who = names(authorText);
   const tall = Math.min(0.98 * k, (flat * 0.6) / 0.69); // capitals no taller than the flat of the spine takes
   const text = Math.min(1.02 * k, (flat * 0.78) / 0.95);
   const aSize = Math.min(0.72 * k, (flat * 0.42) / 0.47);
