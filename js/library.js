@@ -72,8 +72,12 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       cover.width = cover.height = 1;
       const id = newId();
       const look = chooseLook(id, m.title, analysis);
+      const firstPage = await doc.getPage(1);
+const firstText = await firstPage.getTextContent();
+const rtl = /[\u0600-\u06FF]/.test([m.title, m.author, file.name, ...firstText.items.map((item) => item.str)].join(' '));
       const meta = {
         id,
+        rtl,
         title: m.title,
         author: m.author,
         pages: m.pages,
@@ -95,6 +99,7 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
         section: (shelf && sectionFor && sectionFor(file)) || null,
         ...(order != null ? { order: order + i } : {}),
       };
+      
       if (analysis.text) meta.cut = 1; // (should you want it on the outside, it is still there to read)
       else if (look.coverMode === 'image') meta.cut = await coverCut(doc).catch(() => undefined);
       if (fromFor(meta) > 1) meta.from = fromFor(meta);
