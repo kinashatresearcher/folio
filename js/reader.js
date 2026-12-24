@@ -989,8 +989,8 @@ export class Reader {
     return spreadOf(this.d.from, n);
   }
   sideWith(n) {
-    // spreadPages() already swaps the displayed left/right pages for RTL.
-    // Keep the physical side here: page 1 is on the right, page 2 on the left.
+    // Page placement follows the physical leaf: the front is on the right, the back on the left.
+    // Text direction does not change which side of a sheet a PDF page is printed on.
     return onRight(this.d.from, n) ? 1 : 0;
   }
 
