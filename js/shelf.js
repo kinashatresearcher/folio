@@ -217,7 +217,7 @@ export class Shelf {
     e.tex = { spine: spineArt(e.meta, e.look, e.d.arc, e.d.Hc, e.d.T + 0.35, app.maxAniso) };
     e.mats = makeBookMaterials(e.look, e.tex, app.shared, e.d, pr);
     e.model = new BookModel(e.d, e.mats);
-    e.model.group.position.set(-e.d.center.x, -e.d.center.y, -e.d.center.z);
+    e.model.group.position.set(e.d.center.x, -e.d.center.y, -e.d.center.z);
     e.slot.add(e.model.group);
     for (const m of e.model.pickables()) m.userData.entry = e;
     e.marks = null;
@@ -273,7 +273,7 @@ export class Shelf {
       const model = new BookModel(d, mats);
       const slot = new THREE.Group();
       slot.scale.setScalar(S);
-      model.group.position.set(-d.center.x, -d.center.y, -d.center.z);
+      model.group.position.set(d.center.x, -d.center.y, -d.center.z);
       slot.add(model.group);
       slot.rotation.y = Math.PI / 2;
       this.group.add(slot);
