@@ -441,11 +441,12 @@ export class Gestures {
     this.lastTap = { t: now, x, y, turned: null, bars: false };
     let dir = 0;
     if (type === 'mouse' && !this.zoomed && !this.solo) {
-      // click a page, or beside the book: on the right → forward, on the left → back
+      // Click a page, or beside the book: the forward edge follows the book's reading direction.
       const hit = this.hitPage(x, y);
       const bp = !hit && this.bookPoint(x, y);
-      if (hit) dir = hit.front ? 1 : -1;
-      else if (bp && Math.abs(bp.x) > this.d.Wp) dir = Math.sign(bp.x);
+      const rtl = !!this.meta.rtl;
+      if (hit) dir = (hit.front ? 1 : -1) * (rtl ? -1 : 1);
+      else if (bp && Math.abs(bp.x) > this.d.Wp) dir = Math.sign(bp.x) * (rtl ? -1 : 1);
     } else {
       dir = this.turnAt(x, y);
       if (!dir && type !== 'mouse') {
