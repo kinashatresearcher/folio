@@ -119,7 +119,7 @@ export class ReaderFit {
     const anchor = _v.set(0, 0, d.tp * 0.25).sub(d.center);
     anchor.x = -anchor.x; // match openbook.js: group.scale.x = -1
     // Match Reader.open(): model.group.position = (center.x, -center.y, -center.z).
-    anchor.add(_v.set(d.center.x, -d.center.y, -d.center.z));
+    anchor.add(_T.set(d.center.x, -d.center.y, -d.center.z));
     anchor.multiplyScalar(s).applyQuaternion(q);
     const pos = _P.copy(fit.pos).sub(anchor);
     const box = this.bookLocalBox();
