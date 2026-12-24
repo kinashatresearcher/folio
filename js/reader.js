@@ -979,7 +979,9 @@ export class Reader {
 
   // =============================================================== which page lies where (leaves.js)
   spreadPages(s = this.s) {
-    return pagesAt(this.d.from, this.d.pages, s);
+    const pages = pagesAt(this.d.from, this.d.pages, s);
+    // Arabic books keep ascending page numbers, but page n belongs on the right.
+    return this.meta && this.meta.rtl ? { left: pages.right, right: pages.left } : pages;
   }
 
   /** The spread page n is on, and the side it has there (1: the right). */
@@ -987,14 +989,16 @@ export class Reader {
     return spreadOf(this.d.from, n);
   }
   sideWith(n) {
-    return onRight(this.d.from, n) ? 1 : 0;
+    const side = onRight(this.d.from, n) ? 1 : 0;
+    return this.meta && this.meta.rtl ? 1 - side : side;
   }
 
-  /** The two sides of leaf k: page numbers, null for a side with nothing on it. */
+  /** The two physical sides of leaf k: page numbers, null for a side with nothing on it. */
   sidesOf(k) {
     const { from, pages } = this.d;
     const on = (n) => (n >= firstInside(from) && n <= pages ? n : null);
-    return [on(2 * k + from), on(2 * k + from + 1)];
+    const pair = [on(2 * k + from), on(2 * k + from + 1)];
+    return this.meta && this.meta.rtl ? pair.reverse() : pair;
   }
   leafWith(n) {
     return Math.floor((n - this.d.from) / 2);
