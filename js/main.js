@@ -114,14 +114,18 @@ class App {
 
   async init() {
     // canvas text needs the faces loaded before any spine / cover is drawn
-    await Promise.all([
+    // A webview may leave a font request pending indefinitely. Fonts improve the finish,
+    // but must never hold the renderer and the library hostage.
+    const fontLoads = Promise.all([
       document.fonts.load('400 40px "Folio Serif"'),
       document.fonts.load('italic 400 40px "Folio Serif"'),
       document.fonts.load('400 40px "Folio Caps"'),
       document.fonts.load('400 40px "Folio Display"'),
       document.fonts.load('italic 400 40px "Folio Display"'),
-    ]).catch(() => {});
-    await retryFailedFonts();
+    ]).catch((err) => console.warn('font loading', err));
+    await Promise.race([fontLoads, new Promise((resolve) => setTimeout(resolve, 1800))]);
+    // Retry failed faces in the background; a slow font server must not delay startup.
+    retryFailedFonts().catch((err) => console.warn('font retry', err));
 
     this.initRenderer();
     this.initScene();
@@ -141,6 +145,7 @@ class App {
     this.lighting.restore(); // the room light left on last time
     this.ui.syncLight(this.lighting);
     store.persist();
+    window.dispatchEvent(new Event('folio:ready'));
     requestAnimationFrame((t) => this.frame(t));
     setTimeout(() => this.reader.warm(), 1500); // the open book's parts and shaders, before the first one opens
   }
