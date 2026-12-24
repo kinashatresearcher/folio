@@ -38,12 +38,22 @@ export async function readMeta(doc, fileName) {
       author = author || (md.metadata.get('dc:creator') || '').toString().trim();
     }
   } catch {}
-  const clean = (s) => s.replace(/\s+/g, ' ').replace(/^untitled$/i, '').trim();
+  // Some uploaded filenames and PDF metadata arrive URL-escaped (e.g. %D8%... for Arabic).
+  // Decode at the source so the readable title is stored throughout the library, not only painted on the spine.
+  const decodeText = (value) => {
+    const text = String(value ?? '');
+    try {
+      return /%(?:[0-9a-f]{2})/i.test(text) ? decodeURIComponent(text) : text;
+    } catch {
+      return text;
+    }
+  };
+  const clean = (s) => decodeText(s).replace(/\\s+/g, ' ').replace(/^untitled$/i, '').trim();
   title = clean(title);
   author = clean(author);
   // Titles like "Microsoft Word - foo.docx" or file paths are useless — prefer the file name.
   // "Author - Title.pdf" is a common naming scheme
-  const base = (fileName || '').replace(/\.pdf$/i, '').replace(/_/g, ' ').trim();
+  const base = decodeText(fileName || '').replace(/\.pdf$/i, '').replace(/_/g, ' ').trim();
   const named = base.match(/^(.{2,60}?)\s+[-–—]\s+(.{2,})$/);
   const looksLikeFile = /\.(docx?|pdf|tex|indd|pages|html?|txt|rtf|odt|md|qxd)$/i.test(title) || /^(microsoft word|untitled|document\d*$)/i.test(title);
   if (!title || looksLikeFile || title.length < 2) {
