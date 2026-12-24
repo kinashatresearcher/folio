@@ -440,6 +440,7 @@ export class PanelUI {
       const rtl = q('#f-direction').value === 'rtl';
       if (!!meta.rtl === rtl) return;
       meta.rtl = rtl;
+      meta.directionSet = true;
       await app.updateMeta(meta);
       if (app.reader.isOpen && app.reader.meta && app.reader.meta.id === meta.id) {
         app.reader.meta.rtl = rtl;
