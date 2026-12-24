@@ -60,7 +60,7 @@ export async function readMeta(doc, fileName) {
     if (named) {
       title = named[2].trim();
       if (!author) author = named[1].trim();
-    } else title = prettyFileName(fileName);
+    } else title = prettyFileName(decodeText(fileName));
   } else if (!author && named) {
     const a = named[2].trim().toLowerCase();
     const b = title.toLowerCase();
