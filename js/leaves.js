@@ -41,7 +41,7 @@ export function readTo(meta) {
 }
 
 /** Where a book that hasn't been read yet is opened. */
-export const startOf = (meta) => (meta.rtl ? leavesOf(meta.pages, fromOf(meta)) : 0);
+export const startOf = (meta) => 0;
 
 /** What `from` should be, by the cover it has. */
 export function fromFor(meta) {
