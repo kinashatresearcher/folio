@@ -164,9 +164,7 @@ export class Reader {
     this.prepare();
     const book = this.model;
     book.use(d, { cover, back, spine, cloth, hurt: entry.model.hurt });
-    book.group.position.copy(d.center);
-    book.group.position.y *= -1;
-    book.group.position.z *= -1;
+    book.group.position.set(-d.center.x, -d.center.y, -d.center.z);
     this.root.add(book.group);
     this.reach = OpenBook.reach(d);
     // lit as it will lie open, a little every frame while it's lifted off the shelf
