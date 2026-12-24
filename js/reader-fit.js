@@ -118,8 +118,6 @@ export class ReaderFit {
     const s = fit.scale;
     const anchor = _v.set(0, 0, d.tp * 0.25).sub(d.center);
     anchor.x = -anchor.x; // match openbook.js: group.scale.x = -1
-    // Match Reader.open(): model.group.position = (center.x, -center.y, -center.z).
-    anchor.add(_T.set(d.center.x, -d.center.y, -d.center.z));
     anchor.multiplyScalar(s).applyQuaternion(q);
     const pos = _P.copy(fit.pos).sub(anchor);
     const box = this.bookLocalBox();
@@ -163,8 +161,6 @@ export class ReaderFit {
     // anchor: the gutter, a little above the boards
     _v.set(0, 0, d.tp * 0.25).sub(d.center);
     _v.x = -_v.x; // match openbook.js: group.scale.x = -1
-    // Match Reader.open(): model.group.position = (center.x, -center.y, -center.z).
-    _v.add(_T.set(d.center.x, -d.center.y, -d.center.z));
     _v.multiplyScalar(fit.scale).applyQuaternion(out.quat);
     out.pos.copy(fit.pos).sub(_v);
     return out;
