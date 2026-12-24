@@ -220,15 +220,16 @@ export class View {
    *  what lies round the book, or at the very side of the screen. +1 on, −1 back, 0 neither. */
   turnAt(x, y) {
     const at = x / this.app.width;
-    const rtl = !!this.meta.rtl;
+    // The leaf geometry already puts the first Arabic page on the right.
+    // A forward turn is always +1 (right to left), regardless of text direction.
     if (this.zoomed) {
       const bp = this.bookPoint(x, y);
-      if (bp && Math.abs(bp.y) > this.d.Hp / 2) return (bp.x < 0 ? -1 : 1) * (rtl ? -1 : 1);
+      if (bp && Math.abs(bp.y) > this.d.Hp / 2) return bp.x < 0 ? -1 : 1;
       const beside = this.besideText(bp);
-      if (beside) return beside * (rtl ? -1 : 1);
-      return at > 1 - SIDE ? (rtl ? -1 : 1) : at < SIDE ? (rtl ? 1 : -1) : 0;
+      if (beside) return beside;
+      return at > 1 - SIDE ? 1 : at < SIDE ? -1 : 0;
     }
-    return at > 0.6 ? (rtl ? -1 : 1) : at < 0.4 ? (rtl ? 1 : -1) : 0;
+    return at > 0.6 ? 1 : at < 0.4 ? -1 : 0;
   }
 
   /** Is a spot of the book (or null) further out than a page's print? +1 on the right, −1 on the left, else 0. */
