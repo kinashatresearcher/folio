@@ -243,6 +243,13 @@ class App {
   // ================================================================= library
   async loadLibrary(selectId, { animate = false } = {}) {
     this.metas = await store.listBooks();
+    // This is an Arabic-first library: migrate existing books to RTL once, unless a reader explicitly chose LTR.
+    const directionMigration = this.metas.filter((m) => m.rtl !== true && m.directionSet !== true);
+    for (const m of directionMigration) {
+      m.rtl = true;
+      m.directionSet = true;
+    }
+    if (directionMigration.length) store.putBooks(directionMigration).catch((e) => console.warn('reading direction', e));
     // books from before one type system for every spine were given a random style (serif, mono or sans): they
     // take the house style once; a style picked later in Details stays
     const retype = this.metas.filter((m) => m.look && (m.look.type || 0) < 2);
