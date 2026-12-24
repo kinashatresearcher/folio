@@ -374,6 +374,7 @@ export class PanelUI {
        </div>
        <div data-pane="book">
          <section><div class="card"><input id="f-title" value="${esc(meta.title)}" aria-label="Title" autocomplete="off" enterkeyhint="done"><input id="f-author" value="${esc(meta.author)}" placeholder="Author" aria-label="Author" autocomplete="off" enterkeyhint="done"></div></section>
+         <section><div class="card"><label for="f-direction">Reading direction</label><select id="f-direction" aria-label="Reading direction"><option value="ltr"${meta.rtl ? '' : ' selected'}>Left to right</option><option value="rtl"${meta.rtl ? ' selected' : ''}>Right to left</option></select></div></section>
          <section><div class="card">
            <select id="f-shelf" aria-label="Shelf"><option value="">On no shelf</option>${app.shelves.map((x) => `<option value="${esc(x.id)}"${meta.shelf === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">New shelf …</option></select>
            <input id="f-new-shelf" placeholder="Its name" aria-label="Name of the new shelf" autocomplete="off" enterkeyhint="done" hidden>
@@ -435,6 +436,16 @@ export class PanelUI {
       q(id).addEventListener('change', saveText);
       typing(q(id));
     }
+    q('#f-direction').addEventListener('change', async () => {
+      const rtl = q('#f-direction').value === 'rtl';
+      if (!!meta.rtl === rtl) return;
+      meta.rtl = rtl;
+      await app.updateMeta(meta);
+      if (app.reader.isOpen && app.reader.meta && app.reader.meta.id === meta.id) {
+        app.reader.meta.rtl = rtl;
+        app.reader.updateBar();
+      }
+    });
     const sel = q('#f-shelf');
     const sec = q('#f-section');
     sel.addEventListener('change', async () => {
