@@ -979,9 +979,9 @@ export class Reader {
 
   // =============================================================== which page lies where (leaves.js)
   spreadPages(s = this.s) {
-    const pages = pagesAt(this.d.from, this.d.pages, s);
-    // Arabic books keep ascending page numbers, but page n belongs on the right.
-    return this.meta && this.meta.rtl ? { left: pages.right, right: pages.left } : pages;
+    // pagesAt() already matches the physical leaf: its front is on the right, its back on the left.
+    // Swapping these sides for RTL put the first Arabic page on the left and contradicted the leaf geometry.
+    return pagesAt(this.d.from, this.d.pages, s);
   }
 
   /** The spread page n is on, and the side it has there (1: the right). */
