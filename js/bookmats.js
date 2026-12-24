@@ -491,7 +491,10 @@ void main() {
 #else
   bool front = side < 0.5;
 #endif
-  vec2 puv = front ? vUv : vec2(1.0 - vUv.x, vUv.y);
+  // The Arabic book frame is reflected in openbook.js to put the hinge on the right.
+  // Reflect page UVs as well, so the printed scan itself remains readable and is not mirrored.
+  vec2 bookUv = vec2(1.0 - vUv.x, vUv.y);
+  vec2 puv = front ? bookUv : vec2(1.0 - bookUv.x, bookUv.y);
   vec2 ouv = vec2(1.0 - puv.x, puv.y); // this spot, seen from the other side
   vec2 pcm = vUv * pageSize; // this spot on the sheet, in cm from the gutter's foot (the same on both faces)
   // the sheet: its fibres (the other face is another part of the roll), and its pulp, thicker here and thinner there,
