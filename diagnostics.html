@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio — فحص اتجاه الكتاب</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px system-ui,sans-serif;background:#e9e6de;color:#24231f}
+#app{position:absolute;inset:0;width:100%;height:100%;border:0;background:#e9e6de}
+#panel{position:absolute;right:12px;bottom:12px;left:12px;max-height:42%;overflow:auto;background:rgba(250,249,245,.96);border:1px solid #aaa79f;border-radius:8px;padding:12px;box-shadow:0 3px 18px #0002}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:16px;margin:0;font-weight:600}
+button{font:inherit;border:1px solid #77736a;border-radius:5px;background:#f7f5ef;padding:7px 12px;color:inherit}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 0;font:12px ui-monospace,monospace}
+small{color:#666d68}
+</style>
+</head>
+<body>
+<iframe id="app" title="مكتبة Folio" src="./?dev=1"></iframe>
+<section id="panel">
+<header><h1>فحص اتجاه الكتاب — صفحة مستقلة</h1><button id="copy">نسخ التقرير</button></header>
+<small>افتح الكتاب المطلوب داخل النافذة أعلاه، ثم انسخ التقرير. هذه الصفحة لا تغيّر ملفات الكتب أو إعدادات اتجاهها.</small>
+<pre id="report">بانتظار تحميل المكتبة…</pre>
+</section>
+<script>
+const frame=document.getElementById('app'),out=document.getElementById('report');
+function vec(v){return v?{x:+v.x.toFixed(3),y:+v.y.toFixed(3),z:+v.z.toFixed(3)}:null}
+function snapshot(){
+ try{
+  const w=frame.contentWindow,app=w.folio;
+  if(!app||!app.shelf){out.textContent='لم يكتمل تحميل المكتبة بعد.';return}
+  const shelf=app.shelf,e=shelf.entries[shelf.selected];
+  const data={page:'Folio orientation diagnostics',time:new Date().toISOString(),mode:app.reader?.isOpen?'reader':'shelf',selectedIndex:shelf.selected,entryCount:shelf.entries.length};
+  if(e){
+   data.book={title:e.meta?.title||e.meta?.name||'(بدون عنوان)',rtl:e.meta?.rtl,yaw:+(e.yaw||0).toFixed(4),slotPosition:vec(e.slot?.position),slotRotationY:+(e.slot?.rotation.y||0).toFixed(4),bookScale:vec(e.model?.group?.scale),bookPosition:vec(e.model?.group?.position),spineLocalPosition:vec(e.model?.spine?.mesh?.position),dimensions:e.d?{closedW:+e.d.closedW.toFixed(3),Wp:+e.d.Wp.toFixed(3),T:+e.d.T.toFixed(3),center:vec(e.d.center)}:null};
+   if(e.model?.group){e.model.group.updateMatrixWorld(true);data.book.worldMatrix=e.model.group.matrixWorld.elements.map(x=>+x.toFixed(4))}
+  }
+  if(app.reader?.isOpen&&app.reader.model){const m=app.reader.model;data.openBook={groupScale:vec(m.group.scale),groupPosition:vec(m.group.position),open:m.open,shapeFoot:m.shape?.foot};}
+  data.camera={position:vec(app.camera?.position),cameraBase:vec(app.cameraBase)};
+  out.textContent=JSON.stringify(data,null,2);
+ }catch(err){out.textContent='تعذر قراءة حالة المكتبة: '+String(err)}
+}
+setInterval(snapshot,900);frame.addEventListener('load',snapshot);
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(out.textContent);document.getElementById('copy').textContent='تم النسخ';}catch(e){out.textContent+='\n\nClipboard unavailable; select and copy the report manually.'}});
+</script>
+</body>
+</html>
