@@ -989,8 +989,9 @@ export class Reader {
     return spreadOf(this.d.from, n);
   }
   sideWith(n) {
-    const side = onRight(this.d.from, n) ? 1 : 0;
-    return this.meta && this.meta.rtl ? 1 - side : side;
+    // spreadPages() already swaps the displayed left/right pages for RTL.
+    // Keep the physical side here: page 1 is on the right, page 2 on the left.
+    return onRight(this.d.from, n) ? 1 : 0;
   }
 
   /** The two physical sides of leaf k: page numbers, null for a side with nothing on it. */
