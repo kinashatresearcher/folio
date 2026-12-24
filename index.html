@@ -123,6 +123,33 @@
 <input type="file" id="folder-input" webkitdirectory multiple hidden>
 <input type="file" id="backup-input" accept=".zip,application/zip" hidden>
 
+<script>
+(() => {
+  let started = false;
+  const show = (message) => {
+    let box = document.getElementById('folio-start-error');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'folio-start-error';
+      box.style.cssText = 'position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:14px 16px;border-radius:12px;background:#201d19;color:#fff;font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 4px 24px #0004';
+      document.body.appendChild(box);
+    }
+    box.textContent = message;
+  };
+  window.addEventListener('error', (event) => {
+    if (event.message || event.filename) show('تعذر تشغيل Folio\n' + (event.message || event.filename));
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    show('تعذر إكمال تشغيل Folio\n' + String(reason && (reason.stack || reason.message) || reason));
+  });
+  window.addEventListener('folio:ready', () => { started = true; });
+  setTimeout(() => {
+    if (!started && !window.folio) show('لم يبدأ تحميل تطبيق Folio. تحقق من اتصال الشبكة ثم أعد فتح الصفحة.');
+    else if (!started) show('تأخر تشغيل Folio. قد يكون المتصفح منع الرسوم ثلاثية الأبعاد أو تعذر تحميل أحد الملفات.');
+  }, 12000);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
