@@ -88,6 +88,11 @@ export class ReaderFit {
     const w = this.halfWidth;
     const box = new THREE.Box3(new THREE.Vector3(-w, -d.Hc / 2, -d.bt), new THREE.Vector3(w, d.Hc / 2, d.tp * 0.8));
     box.translate(_v.copy(d.center).negate()); // (the book turns about its middle, shut)
+    // openbook.js reflects the book frame on X for a right-hand Arabic spine.
+    // Reflect the projected bounds too, or the fit is centred on the unreflected frame.
+    const minX = box.min.x;
+    box.min.x = -box.max.x;
+    box.max.x = -minX;
     this.localBox = { d, box };
     return box;
   }
@@ -108,7 +113,9 @@ export class ReaderFit {
     cam.updateProjectionMatrix();
     const q = _q.setFromEuler(_e.set(READ_PITCH, 0, 0, 'YXZ'));
     const s = fit.scale;
-    const anchor = _v.set(0, 0, d.tp * 0.25).sub(d.center).multiplyScalar(s).applyQuaternion(q);
+    const anchor = _v.set(0, 0, d.tp * 0.25).sub(d.center);
+    anchor.x = -anchor.x; // match openbook.js: group.scale.x = -1
+    anchor.multiplyScalar(s).applyQuaternion(q);
     const pos = _P.copy(fit.pos).sub(anchor);
     const box = this.bookLocalBox();
     // bookmark flags stand up from the head
@@ -149,7 +156,9 @@ export class ReaderFit {
     out.quat.setFromEuler(_e.set(pitch, 0, 0, 'YXZ'));
     out.scale = fit.scale;
     // anchor: the gutter, a little above the boards
-    _v.set(0, 0, d.tp * 0.25).sub(d.center).multiplyScalar(fit.scale).applyQuaternion(out.quat);
+    _v.set(0, 0, d.tp * 0.25).sub(d.center);
+    _v.x = -_v.x; // match openbook.js: group.scale.x = -1
+    _v.multiplyScalar(fit.scale).applyQuaternion(out.quat);
     out.pos.copy(fit.pos).sub(_v);
     return out;
   }
