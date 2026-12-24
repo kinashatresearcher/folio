@@ -568,12 +568,19 @@ export const SPINES = [
  */
 // Decode URL-escaped metadata (often produced by filenames) before engraving it on the spine.
 function readableText(value) {
-  const text = String(value ?? '');
-  try {
-    return /%(?:[0-9a-f]{2})/i.test(text) ? decodeURIComponent(text) : text;
-  } catch {
-    return text;
+  let text = String(value ?? '');
+  // Existing IndexedDB records may have been URL-encoded more than once.
+  // Decode only while a valid escape sequence remains; never let malformed text break stamping.
+  for (let i = 0; i < 3 && /%(?:[0-9a-f]{2})/i.test(text); i++) {
+    try {
+      const decoded = decodeURIComponent(text);
+      if (decoded === text) break;
+      text = decoded;
+    } catch {
+      break;
+    }
   }
+  return text;
 }
 
 export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
