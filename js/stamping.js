@@ -566,12 +566,24 @@ export const SPINES = [
  * A spine's artwork. arc: the width it covers, round the curve; face: the width seen from the front, which the lettering
  * is sized for; H: its height (all cm).
  */
+// Decode URL-escaped metadata (often produced by filenames) before engraving it on the spine.
+function readableText(value) {
+  const text = String(value ?? '');
+  try {
+    return /%(?:[0-9a-f]{2})/i.test(text) ? decodeURIComponent(text) : text;
+  } catch {
+    return text;
+  }
+}
+
 export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   const style = look.spineStyle === 'mono' || look.spineStyle === 'sans' ? look.spineStyle : 'serif';
   const x = sheet(arc, H, Math.min(res, 1536 / H));
   const k = H / 23; // everything in proportion to a book 23 cm high
   const die = dieOf(look);
-  const label = style === 'mono' ? labelOf(look, meta.title || '') : null;
+  const title = readableText(meta.title || '');
+  const author = readableText(meta.author || '');
+  const label = style === 'mono' ? labelOf(look, title) : null;
   const flat = Math.min(face, arc);
   const mid = arc / 2;
 
@@ -609,8 +621,8 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   x.save();
   x.translate(mid, 0);
   x.rotate(Math.PI / 2);
-  const [main, rest] = titleParts(meta.title);
-  const who = names(meta.author);
+  const [main, rest] = titleParts(title);
+  const who = names(author);
   const tall = Math.min(0.98 * k, (flat * 0.6) / 0.69); // capitals no taller than the flat of the spine takes
   const text = Math.min(1.02 * k, (flat * 0.78) / 0.95);
   const aSize = Math.min(0.72 * k, (flat * 0.42) / 0.47);
