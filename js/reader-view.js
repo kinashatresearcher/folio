@@ -203,7 +203,7 @@ export class View {
     const l = this.cameFrom;
     this.cameFrom = was;
     if (l && l.s === this.ahead && (!this.alone || l.side === side)) this.toSpot(l);
-    else this.arrive(dir, side);
+    else this.arrive(this.meta.rtl ? -dir : dir, side);
   }
 
   /** Moved about by hand: the page in the middle of the screen is the one you're at. */
@@ -220,8 +220,6 @@ export class View {
    *  what lies round the book, or at the very side of the screen. +1 on, −1 back, 0 neither. */
   turnAt(x, y) {
     const at = x / this.app.width;
-    // The leaf geometry already puts the first Arabic page on the right.
-    // A forward turn is always +1 (right to left), regardless of text direction.
     if (this.zoomed) {
       const bp = this.bookPoint(x, y);
       if (bp && Math.abs(bp.y) > this.d.Hp / 2) return bp.x < 0 ? -1 : 1;
@@ -372,7 +370,7 @@ export class View {
   }
 
   clampPan() {
-    const { app, d, rest } = this;
+    const { d, rest } = this;
     const s = this.root.scale.x;
     const z = this.zoomTarget;
     if (this.solo && z <= rest.z) {
@@ -381,9 +379,7 @@ export class View {
       this.panTarget.set(rest.x * k, rest.y * k);
       return;
     }
-    // Open room around the book gradually as the view comes closer. The fitted
-    // book is perspective-shaped and not a centred rectangle, so keep the
-    // established book-relative limits rather than estimating a screen rectangle.
+    // Close up, as far as the book goes. That room opens little by little on the way in: a view in your hand must not leap.
     const from = this.solo ? rest : { z: 1, x: 0, y: 0 };
     const k = clamp((z / from.z - 1) * 4, 0, 1);
     const limX = this.halfWidth * s * Math.max(0, 1 - 0.6 / z) + 0.5;
@@ -411,10 +407,10 @@ export class View {
     }
     // Both pages: the one under the pointer as wide as the screen, with the line under the pointer staying where it is.
     const side = (hit ? hit.front : x > app.width / 2) ? 1 : 0;
+    const s = this.root.scale.x;
     const p = this.pageAt(side, 1);
-    // Preserve the pointer anchor computed by zoomAround; a fixed page-centre
-    // assignment here discards that anchor and makes the spread slide sideways.
     this.zoomAround(x, y, this.zoomTarget, clamp((0.96 * app.width) / p.w, 1.4, 2.6), this.panTarget.clone());
+    this.panTarget.x = (side ? 1 : -1) * (d.Wp / 2 + 0.1) * s;
     this.clampPan();
     app.invalidate();
   }
