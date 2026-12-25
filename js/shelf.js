@@ -178,7 +178,7 @@ export class Shelf {
     this.rows.forEach((row, ri) =>
       row.entries.forEach((e, i) => {
         e.row = ri;
-        e.yaw = ri === r && i === Math.round(row.p) ? 0 : Math.PI / 2;
+        e.yaw = layout.mode !== 'case' && ri === r && i === Math.round(row.p) ? 0 : Math.PI / 2;
         e.yawV.v = 0;
         if (!animate) e.off = null;
       }),
@@ -877,7 +877,8 @@ export class Shelf {
     // yaws: face-out amount from distance to the continuous position (only on the current shelf, and not
     // while a book is being carried)
     const smoothT = this.gliding ? 0.36 : this.dragging ? 0.12 : 0.2;
-    const faceAllowed = current && !this.lift;
+    // Folder/bookcase rows are a spine-first view: never turn the selected volume face-out.
+    const faceAllowed = current && !this.lift && this.mode !== 'case';
     for (let i = 0; i < n; i++) {
       const e = row.entries[i];
       const f = faceAllowed ? smoothstep(0, 1, clamp(1 - Math.abs(i - pc), 0, 1)) : 0;
