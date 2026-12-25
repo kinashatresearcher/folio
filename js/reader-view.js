@@ -348,6 +348,29 @@ export class View {
     this.updateBar();
   }
 
+  /** Keep pinch zoom transitions in step with the one-page / two-page view. */
+  zoomForGesture(z) {
+    const z0 = this.zoomTarget;
+    z = clamp(z, 0.85, 4);
+    if (this.alone) {
+      if (!this.both && z < this.alone * 0.999) {
+        if (z0 > this.alone * 1.001) return this.alone;
+        this.both = true;
+        this.setRest();
+        this.updateBar();
+        return 1;
+      }
+      if (this.both && z >= this.alone) {
+        this.both = false;
+        this.side = this.sideOf(this.s, this.panTarget.x > 0 ? 1 : 0);
+        this.setRest();
+        this.updateBar();
+        return this.alone;
+      }
+    }
+    return (z0 > 1.001 && z < 1) || (z0 < 0.999 && z > 1) ? 1 : z;
+  }
+
   /** The zoom a step of `k` leads to; past the whole book or a page's own size, in or out, it stops there first. */
   zoomStep(k) {
     const z0 = this.zoomTarget;
@@ -381,14 +404,13 @@ export class View {
       this.panTarget.set(rest.x * k, rest.y * k);
       return;
     }
-    // Bound camera travel by the part of the book that can remain visible. The former
-    // fraction-of-book limit let the camera move farther than a screen half-width,
-    // so a pinch near an outer edge could send the whole spread off-screen.
+    // Open room around the book gradually as the view comes closer. The fitted
+    // book is perspective-shaped and not a centred rectangle, so keep the
+    // established book-relative limits rather than estimating a screen rectangle.
     const from = this.solo ? rest : { z: 1, x: 0, y: 0 };
     const k = clamp((z / from.z - 1) * 4, 0, 1);
-    const halfScreen = this.worldPerPx(z) * 0.5;
-    const limX = Math.max(0, this.halfWidth * s - app.width * halfScreen + 0.15);
-    const limY = Math.max(0, (d.Hc / 2) * s - app.height * halfScreen + 0.15);
+    const limX = this.halfWidth * s * Math.max(0, 1 - 0.6 / z) + 0.5;
+    const limY = (d.Hc / 2) * s * Math.max(0, 1 - 0.75 / z) + 0.5;
     this.panTarget.x = clamp(this.panTarget.x, lerp(from.x, -limX, k), lerp(from.x, limX, k));
     this.panTarget.y = clamp(this.panTarget.y, lerp(from.y, -limY, k), lerp(from.y, limY, k));
   }
