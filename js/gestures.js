@@ -128,7 +128,6 @@ export class Gestures {
         mx: (a.x + b.x) / 2,
         my: (a.y + b.y) / 2,
         pan0: this.panTarget.clone(),
-        worldAnchor: this.zoomAnchor((a.x + b.x) / 2, (a.y + b.y) / 2),
       };
       return;
     }
@@ -242,7 +241,11 @@ export class Gestures {
       // Keep the original 3D point under the moving midpoint. Solve the camera
       // position from the perspective projection instead of approximating pixels
       // with a single depth and then applying a second pan correction.
-      this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false, g.worldAnchor, mx, my);
+      this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0);
+      // two-finger drag pans too
+      const wpp = this.worldPerPx(z1);
+      this.panTarget.x -= (mx - g.mx) * wpp;
+      this.panTarget.y += (my - g.my) * wpp;
       this.clampPan();
       this.app.invalidate();
       return;
@@ -553,52 +556,27 @@ export class Gestures {
   }
 
 
-  worldPerPx(zoom = this.zoom, worldZ = this.root.position.z) {
+  worldPerPx(zoom = this.zoom) {
     const app = this.app;
-    const dist = app.cameraBase.z - worldZ;
+    const dist = app.cameraBase.z - this.root.position.z;
     return (2 * Math.tan((app.camera.fov * DEG) / 2) * dist) / (app.height * zoom);
   }
 
 
-  /** The actual 3D book point beneath a screen position. */
-  zoomAnchor(sx, sy) {
-    const point = this.bookPoint(sx, sy);
-    if (!point) return new THREE.Vector3(0, 0, this.root.position.z);
-    this.model.group.updateWorldMatrix(true, false);
-    return point.applyMatrix4(this.model.group.matrixWorld);
-  }
-
-
-  /**
-   * Keep a saved world point at a chosen screen position after changing camera
-   * zoom. The camera looks straight down -Z, so invert its perspective
-   * projection exactly; this also accounts for the off-centre vertical framing.
-   */
-  zoomAround(sx, sy, z0, z1, pan0, limit = true, fixedWorldAnchor = null, targetX = sx, targetY = sy) {
-    const app = this.app;
-    const anchor = fixedWorldAnchor || this.zoomAnchor(sx, sy);
-    const dist = app.cameraBase.z - anchor.z;
-    const tanH = Math.tan((app.camera.fov * DEG) / 2);
-    const ndcX = (targetX / app.width) * 2 - 1;
-    const ndcY = 1 - (targetY / app.height) * 2;
+  zoomAround(sx, sy, z0, z1, pan0) {
+    const ax = sx - this.app.width / 2;
+    const ay = sy - this.app.height / 2;
+    const w0 = this.worldPerPx(z0);
+    const w1 = this.worldPerPx(z1);
     this.zoomTarget = z1;
-    this.panTarget.set(
-      anchor.x - app.cameraBase.x - ndcX * dist * tanH * (app.width / app.height) / z1,
-      anchor.y - app.cameraBase.y - ndcY * dist * tanH / z1,
-    );
-    if (limit) this.clampPan();
-    return (2 * tanH * dist) / (app.height * z1);
+    this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
+    this.clampPan();
   }
 
 
   setZoom(z) {
     z = clamp(z, 0.85, 4);
-    // Start from the view actually on screen, not a destination still easing in.
-    this.holdView();
-    this.zoomAround(this.app.width / 2, this.app.height / 2, this.zoom, z, this.pan.clone());
-    // A button press is a deliberate new destination, not a continuation of
-    // velocity left by a previous drag or pinch.
-    this.zoomV.v = this.panVX.v = this.panVY.v = 0;
+    this.zoomAround(this.app.width / 2, this.app.height / 2, this.zoomTarget, z, this.panTarget.clone());
     this.panSoft = 0.14;
     this.app.invalidate();
   }
