@@ -372,7 +372,7 @@ export class View {
   }
 
   clampPan() {
-    const { d, rest } = this;
+    const { app, d, rest } = this;
     const s = this.root.scale.x;
     const z = this.zoomTarget;
     if (this.solo && z <= rest.z) {
@@ -381,11 +381,14 @@ export class View {
       this.panTarget.set(rest.x * k, rest.y * k);
       return;
     }
-    // Close up, as far as the book goes. That room opens little by little on the way in: a view in your hand must not leap.
+    // Bound camera travel by the part of the book that can remain visible. The former
+    // fraction-of-book limit let the camera move farther than a screen half-width,
+    // so a pinch near an outer edge could send the whole spread off-screen.
     const from = this.solo ? rest : { z: 1, x: 0, y: 0 };
     const k = clamp((z / from.z - 1) * 4, 0, 1);
-    const limX = this.halfWidth * s * Math.max(0, 1 - 0.6 / z) + 0.5;
-    const limY = (d.Hc / 2) * s * Math.max(0, 1 - 0.75 / z) + 0.5;
+    const halfScreen = this.worldPerPx(z) * 0.5;
+    const limX = Math.max(0, this.halfWidth * s - app.width * halfScreen + 0.15);
+    const limY = Math.max(0, (d.Hc / 2) * s - app.height * halfScreen + 0.15);
     this.panTarget.x = clamp(this.panTarget.x, lerp(from.x, -limX, k), lerp(from.x, limX, k));
     this.panTarget.y = clamp(this.panTarget.y, lerp(from.y, -limY, k), lerp(from.y, limY, k));
   }
