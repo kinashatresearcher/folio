@@ -413,8 +413,9 @@ export class View {
     const side = (hit ? hit.front : x > app.width / 2) ? 1 : 0;
     const s = this.root.scale.x;
     const p = this.pageAt(side, 1);
+    // Keep the exact point under the tap anchored. Forcing panTarget.x to a page-centering
+    // estimate after zoomAround() discarded its horizontal anchor and shifted the book sideways.
     this.zoomAround(x, y, this.zoomTarget, clamp((0.96 * app.width) / p.w, 1.4, 2.6), this.panTarget.clone());
-    this.panTarget.x = (side ? 1 : -1) * (d.Wp / 2 + 0.1) * s;
     this.clampPan();
     app.invalidate();
   }
