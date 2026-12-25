@@ -44,6 +44,9 @@ export class UI {
     on('rb-undo', () => r().undo());
     on('rb-redo', () => r().undo(true));
     on('rb-mag', () => this.app.toggleMagnifier());
+    on('rb-zoom-in', () => r().setZoom(r().zoomStep(1.2)));
+    on('rb-zoom-out', () => r().setZoom(r().zoomStep(1 / 1.2)));
+    on('rb-zoom-home', () => r().home());
     on('rb-pages', () => this.toggleGoto());
     on('bar-name', () => {
       if (this.app.reader.isOpen) this.openBook();
