@@ -411,10 +411,10 @@ export class View {
     }
     // Both pages: the one under the pointer as wide as the screen, with the line under the pointer staying where it is.
     const side = (hit ? hit.front : x > app.width / 2) ? 1 : 0;
-    const s = this.root.scale.x;
     const p = this.pageAt(side, 1);
+    // Preserve the pointer anchor computed by zoomAround; a fixed page-centre
+    // assignment here discards that anchor and makes the spread slide sideways.
     this.zoomAround(x, y, this.zoomTarget, clamp((0.96 * app.width) / p.w, 1.4, 2.6), this.panTarget.clone());
-    this.panTarget.x = (side ? 1 : -1) * (d.Wp / 2 + 0.1) * s;
     this.clampPan();
     app.invalidate();
   }
