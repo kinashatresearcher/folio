@@ -566,10 +566,17 @@ export class Gestures {
     // so changing magnification does not make the page slide away from it.
     const point = this.bookPoint(sx, sy);
     const worldZ = point ? point.applyMatrix4(this.model.group.matrixWorld).z : this.root.position.z;
-    const w0 = this.worldPerPx(z0, worldZ);
+    // bookPoint() is measured through the camera as it is actually shown,
+    // which may still be easing toward the previous zoom/pan target. Anchor
+    // from that live view, not from a stale gesture-start zoom: otherwise fast
+    // wheel steps and pinch updates make the page drift away from the fingers.
+    const liveZoom = this.app.camera.zoom || this.zoom;
+    const livePanX = this.app.camera.position.x - this.app.cameraBase.x;
+    const livePanY = this.app.camera.position.y - this.app.cameraBase.y;
+    const w0 = this.worldPerPx(liveZoom, worldZ);
     const w1 = this.worldPerPx(z1, worldZ);
     this.zoomTarget = z1;
-    this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
+    this.panTarget.set(livePanX + ax * (w0 - w1), livePanY - ay * (w0 - w1));
     if (limit) this.clampPan();
     return w1;
   }
