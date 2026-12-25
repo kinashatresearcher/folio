@@ -116,8 +116,7 @@ export class ReaderFit {
     cam.updateProjectionMatrix();
     const q = _q.setFromEuler(_e.set(READ_PITCH, 0, 0, 'YXZ'));
     const s = fit.scale;
-    const anchor = _v.set(0, 0, d.tp * 0.25).sub(d.center);
-    anchor.x = -anchor.x; // match openbook.js: group.scale.x = -1
+    const anchor = _v.set(d.center.x, -d.center.y, -d.center.z - d.tp * 0.25);
     anchor.multiplyScalar(s).applyQuaternion(q);
     const pos = _P.copy(fit.pos).sub(anchor);
     const box = this.bookLocalBox();
@@ -159,8 +158,7 @@ export class ReaderFit {
     out.quat.setFromEuler(_e.set(pitch, 0, 0, 'YXZ'));
     out.scale = fit.scale;
     // anchor: the gutter, a little above the boards
-    _v.set(0, 0, d.tp * 0.25).sub(d.center);
-    _v.x = -_v.x; // match openbook.js: group.scale.x = -1
+    _v.set(d.center.x, -d.center.y, -d.center.z - d.tp * 0.25);
     _v.multiplyScalar(fit.scale).applyQuaternion(out.quat);
     out.pos.copy(fit.pos).sub(_v);
     return out;
