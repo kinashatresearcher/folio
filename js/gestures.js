@@ -127,6 +127,7 @@ export class Gestures {
         mx: (a.x + b.x) / 2,
         my: (a.y + b.y) / 2,
         pan0: this.panTarget.clone(),
+        worldZ: this.zoomDepth((a.x + b.x) / 2, (a.y + b.y) / 2),
       };
       return;
     }
@@ -233,11 +234,11 @@ export class Gestures {
         // begun in earnest: from here
         g.hand = false;
         this.holdView();
-        Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone() });
+        Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone(), worldZ: this.zoomDepth(mx, my) });
       }
       // Apply the zoom and the midpoint movement as one transform. Clamping the
       // zoom anchor before adding the two-finger pan shifts the anchor twice at an edge.
-      const wpp = this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false);
+      const wpp = this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false, g.worldZ);
       // two-finger drag pans too; use the same depth as the anchored zoom.
       this.panTarget.x -= (mx - g.mx) * wpp;
       this.panTarget.y += (my - g.my) * wpp;
@@ -558,14 +559,25 @@ export class Gestures {
   }
 
 
-  zoomAround(sx, sy, z0, z1, pan0, limit = true) {
+  /** The depth of the book point under a screen position, captured before a zoom gesture starts. */
+  zoomDepth(sx, sy) {
+    const point = this.bookPoint(sx, sy);
+    if (!point) return this.root.position.z;
+    this.model.group.updateWorldMatrix(true, false);
+    return point.applyMatrix4(this.model.group.matrixWorld).z;
+  }
+
+
+  zoomAround(sx, sy, z0, z1, pan0, limit = true, fixedWorldZ = null) {
     const ax = sx - this.app.width / 2;
     const ay = sy - this.app.height / 2;
     // The book is tilted in perspective: the point under the pinch can be
     // nearer or farther than the book's origin. Use that point's actual depth
     // so changing magnification does not make the page slide away from it.
-    const point = this.bookPoint(sx, sy);
-    const worldZ = point ? point.applyMatrix4(this.model.group.matrixWorld).z : this.root.position.z;
+    // A pinch must keep using the depth captured at gesture start. Recasting the
+    // original midpoint after each camera update would measure a different point
+    // on the tilted page and introduce a small sideways drift on every frame.
+    const worldZ = fixedWorldZ ?? this.zoomDepth(sx, sy);
     // Use the same view snapshot for both sides of the transform. In a pinch,
     // z0 and pan0 are captured when the two fingers land; recalculating from the
     // camera's partly-updated frame on every pointer event compounds the motion
