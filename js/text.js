@@ -182,9 +182,16 @@ export async function readPage(doc, n, place = 0) {
     L.h = L.hy * sy;
     if (place && !turned && it.str.length > 1) {
       const r = reach(it.str, st.fontFamily || '');
+      // PDF.js keeps Arabic characters in logical reading order (right to left),
+      // while the measured run width grows from the visual left edge. Reverse
+      // each glyph's interval for RTL runs so the first Arabic character maps
+      // to the rightmost glyph, not to the opposite end of the line.
+      const rtl = it.dir === 'rtl';
       for (let i = 0; i < it.str.length; i++) {
-        xs.push(ox + (x0 + r[i] * it.width) * sx);
-        xe.push(ox + (x0 + r[i + 1] * it.width) * sx);
+        const a = rtl ? 1 - r[i + 1] : r[i];
+        const b = rtl ? 1 - r[i] : r[i + 1];
+        xs.push(ox + (x0 + a * it.width) * sx);
+        xe.push(ox + (x0 + b * it.width) * sx);
       }
       str += it.str;
     } else add(it.str, ox + x0 * sx, ox + x1 * sx);
