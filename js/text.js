@@ -379,7 +379,28 @@ export function boxes(t, a, b) {
     while (i < j && /\s/.test(t.str[i])) i++;
     while (j > i && /\s/.test(t.str[j - 1])) j--;
     if (i >= j) continue;
-    out.push(line.down ? { line, x0: line.x0, x1: line.x1, y0: t.ys[i], y1: t.ye[j - 1], a: i, b: j } : { line, x0: t.xs[i], x1: t.xe[j - 1], y0: line.y0, y1: line.y1, a: i, b: j });
+
+    // PDF extraction order is not visual order. This is especially common in Arabic:
+    // the first extracted glyph may be at the visual end of the line. Build the
+    // selected rectangle from every glyph interval, not just the first and last.
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let k = i; k < j; k++) {
+      if (line.down) {
+        y0 = Math.min(y0, t.ys[k], t.ye[k]);
+        y1 = Math.max(y1, t.ys[k], t.ye[k]);
+      } else {
+        x0 = Math.min(x0, t.xs[k], t.xe[k]);
+        x1 = Math.max(x1, t.xs[k], t.xe[k]);
+      }
+    }
+    if (line.down) {
+      x0 = line.x0;
+      x1 = line.x1;
+    } else {
+      y0 = line.y0;
+      y1 = line.y1;
+    }
+    out.push({ line, x0, x1, y0, y1, a: i, b: j });
   }
   return out;
 }
