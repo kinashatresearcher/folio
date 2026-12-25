@@ -235,7 +235,9 @@ export class Gestures {
         this.holdView();
         Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone() });
       }
-      this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0);
+      // Apply the zoom and the midpoint movement as one transform. Clamping the
+      // zoom anchor before adding the two-finger pan shifts the anchor twice at an edge.
+      this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false);
       // two-finger drag pans too
       const wpp = this.worldPerPx(z1);
       this.panTarget.x -= (mx - g.mx) * wpp;
@@ -557,20 +559,23 @@ export class Gestures {
   }
 
 
-  zoomAround(sx, sy, z0, z1, pan0) {
+  zoomAround(sx, sy, z0, z1, pan0, limit = true) {
     const ax = sx - this.app.width / 2;
     const ay = sy - this.app.height / 2;
     const w0 = this.worldPerPx(z0);
     const w1 = this.worldPerPx(z1);
     this.zoomTarget = z1;
     this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
-    this.clampPan();
+    if (limit) this.clampPan();
   }
 
 
   setZoom(z) {
     z = clamp(z, 0.85, 4);
     this.zoomAround(this.app.width / 2, this.app.height / 2, this.zoomTarget, z, this.panTarget.clone());
+    // A button press is a deliberate new destination, not a continuation of
+    // velocity left by a previous drag or pinch.
+    this.zoomV.v = this.panVX.v = this.panVY.v = 0;
     this.panSoft = 0.14;
     this.app.invalidate();
   }
