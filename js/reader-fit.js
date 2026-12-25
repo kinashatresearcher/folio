@@ -35,7 +35,8 @@ export class ReaderFit {
     const W = app.width;
     const H = app.height;
     const base = app.cameraBase;
-    const key = `${W}x${H}|${base.x.toFixed(2)},${base.y.toFixed(2)},${base.z.toFixed(2)}|${this.flagsUp}`;
+    const camera = app.camera;
+    const key = `${W}x${H}|${base.x.toFixed(2)},${base.y.toFixed(2)},${base.z.toFixed(2)}|${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.zoom.toFixed(3)}|${this.flagsUp}`;
     if (this.fitCache && this.fitCache.key === key && this.fitCache.d === d) return this.fitCache.fit;
     const tanH = Math.tan((app.camera.fov * DEG) / 2);
     const top = FULL.top;
@@ -111,8 +112,9 @@ export class ReaderFit {
     cam.aspect = app.width / app.height;
     cam.near = 1;
     cam.far = 1200;
-    cam.position.copy(app.cameraBase);
-    cam.quaternion.identity(); // (the reading camera looks straight in)
+    cam.position.copy(app.camera.position);
+    cam.zoom = app.camera.zoom;
+    cam.quaternion.copy(app.camera.quaternion); // project with the actual reading camera
     cam.updateMatrixWorld();
     cam.updateProjectionMatrix();
     const q = _q.setFromEuler(_e.set(READ_PITCH, 0, 0, 'YXZ'));
