@@ -306,7 +306,8 @@ export class SpineMesh {
         P[k * 3] = px + nx * off;
         P[k * 3 + 1] = y;
         P[k * 3 + 2] = pz + nz * off;
-        U[k * 2] = u;
+        // The book group is reflected on X for Arabic binding; reverse the spine's longitudinal UV so its lettering stays readable.
+        U[k * 2] = 1 - u;
         U[k * 2 + 1] = (y + Hc / 2) / Hc;
         O[k] = spineOcclusion(row, sEnd, Hc / 2 - Math.abs(y), off < c, u);
       }
