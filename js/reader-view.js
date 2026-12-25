@@ -348,29 +348,6 @@ export class View {
     this.updateBar();
   }
 
-  /** Keep pinch zoom transitions in step with the one-page / two-page view. */
-  zoomForGesture(z) {
-    const z0 = this.zoomTarget;
-    z = clamp(z, 0.85, 4);
-    if (this.alone) {
-      if (!this.both && z < this.alone * 0.999) {
-        if (z0 > this.alone * 1.001) return this.alone;
-        this.both = true;
-        this.setRest();
-        this.updateBar();
-        return 1;
-      }
-      if (this.both && z >= this.alone) {
-        this.both = false;
-        this.side = this.sideOf(this.s, this.panTarget.x > 0 ? 1 : 0);
-        this.setRest();
-        this.updateBar();
-        return this.alone;
-      }
-    }
-    return (z0 > 1.001 && z < 1) || (z0 < 0.999 && z > 1) ? 1 : z;
-  }
-
   /** The zoom a step of `k` leads to; past the whole book or a page's own size, in or out, it stops there first. */
   zoomStep(k) {
     const z0 = this.zoomTarget;
