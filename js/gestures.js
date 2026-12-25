@@ -237,9 +237,8 @@ export class Gestures {
       }
       // Apply the zoom and the midpoint movement as one transform. Clamping the
       // zoom anchor before adding the two-finger pan shifts the anchor twice at an edge.
-      this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false);
-      // two-finger drag pans too
-      const wpp = this.worldPerPx(z1);
+      const wpp = this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false);
+      // two-finger drag pans too; use the same depth as the anchored zoom.
       this.panTarget.x -= (mx - g.mx) * wpp;
       this.panTarget.y += (my - g.my) * wpp;
       this.clampPan();
@@ -552,9 +551,9 @@ export class Gestures {
   }
 
 
-  worldPerPx(zoom = this.zoom) {
+  worldPerPx(zoom = this.zoom, worldZ = this.root.position.z) {
     const app = this.app;
-    const dist = app.cameraBase.z - this.root.position.z;
+    const dist = app.cameraBase.z - worldZ;
     return (2 * Math.tan((app.camera.fov * DEG) / 2) * dist) / (app.height * zoom);
   }
 
@@ -562,11 +561,17 @@ export class Gestures {
   zoomAround(sx, sy, z0, z1, pan0, limit = true) {
     const ax = sx - this.app.width / 2;
     const ay = sy - this.app.height / 2;
-    const w0 = this.worldPerPx(z0);
-    const w1 = this.worldPerPx(z1);
+    // The book is tilted in perspective: the point under the pinch can be
+    // nearer or farther than the book's origin. Use that point's actual depth
+    // so changing magnification does not make the page slide away from it.
+    const point = this.bookPoint(sx, sy);
+    const worldZ = point ? point.applyMatrix4(this.model.group.matrixWorld).z : this.root.position.z;
+    const w0 = this.worldPerPx(z0, worldZ);
+    const w1 = this.worldPerPx(z1, worldZ);
     this.zoomTarget = z1;
     this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
     if (limit) this.clampPan();
+    return w1;
   }
 
 
