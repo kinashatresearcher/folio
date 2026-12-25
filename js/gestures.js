@@ -38,6 +38,7 @@ export class Gestures {
 
   /** Pointer → the line of sight through it, in the book's frame: { o, d }. */
   bookRay(x, y) {
+    this.app.camera.updateMatrixWorld(true);
     this.raycaster.setFromCamera(this.ndc(x, y), this.app.camera);
     const g = this.model.group;
     g.updateWorldMatrix(true, false);
@@ -127,7 +128,7 @@ export class Gestures {
         mx: (a.x + b.x) / 2,
         my: (a.y + b.y) / 2,
         pan0: this.panTarget.clone(),
-        worldZ: this.zoomDepth((a.x + b.x) / 2, (a.y + b.y) / 2),
+        worldAnchor: this.zoomAnchor((a.x + b.x) / 2, (a.y + b.y) / 2),
       };
       return;
     }
@@ -234,14 +235,14 @@ export class Gestures {
         // begun in earnest: from here
         g.hand = false;
         this.holdView();
-        Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone(), worldZ: this.zoomDepth(mx, my) });
+        Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone(), worldAnchor: this.zoomAnchor(mx, my) });
       }
       // Apply the zoom and the midpoint movement as one transform. Clamping the
       // zoom anchor before adding the two-finger pan shifts the anchor twice at an edge.
-      const wpp = this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false, g.worldZ);
-      // two-finger drag pans too; use the same depth as the anchored zoom.
-      this.panTarget.x -= (mx - g.mx) * wpp;
-      this.panTarget.y += (my - g.my) * wpp;
+      // Keep the original 3D point under the moving midpoint. Solve the camera
+      // position from the perspective projection instead of approximating pixels
+      // with a single depth and then applying a second pan correction.
+      this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0, false, g.worldAnchor, mx, my);
       this.clampPan();
       this.app.invalidate();
       return;
@@ -559,35 +560,34 @@ export class Gestures {
   }
 
 
-  /** The depth of the book point under a screen position, captured before a zoom gesture starts. */
-  zoomDepth(sx, sy) {
+  /** The actual 3D book point beneath a screen position. */
+  zoomAnchor(sx, sy) {
     const point = this.bookPoint(sx, sy);
-    if (!point) return this.root.position.z;
+    if (!point) return new THREE.Vector3(0, 0, this.root.position.z);
     this.model.group.updateWorldMatrix(true, false);
-    return point.applyMatrix4(this.model.group.matrixWorld).z;
+    return point.applyMatrix4(this.model.group.matrixWorld);
   }
 
 
-  zoomAround(sx, sy, z0, z1, pan0, limit = true, fixedWorldZ = null) {
-    const ax = sx - this.app.width / 2;
-    const ay = sy - this.app.height / 2;
-    // The book is tilted in perspective: the point under the pinch can be
-    // nearer or farther than the book's origin. Use that point's actual depth
-    // so changing magnification does not make the page slide away from it.
-    // A pinch must keep using the depth captured at gesture start. Recasting the
-    // original midpoint after each camera update would measure a different point
-    // on the tilted page and introduce a small sideways drift on every frame.
-    const worldZ = fixedWorldZ ?? this.zoomDepth(sx, sy);
-    // Use the same view snapshot for both sides of the transform. In a pinch,
-    // z0 and pan0 are captured when the two fingers land; recalculating from the
-    // camera's partly-updated frame on every pointer event compounds the motion
-    // and makes the page drift sideways under the fingers.
-    const w0 = this.worldPerPx(z0, worldZ);
-    const w1 = this.worldPerPx(z1, worldZ);
+  /**
+   * Keep a saved world point at a chosen screen position after changing camera
+   * zoom. The camera looks straight down -Z, so invert its perspective
+   * projection exactly; this also accounts for the off-centre vertical framing.
+   */
+  zoomAround(sx, sy, z0, z1, pan0, limit = true, fixedWorldAnchor = null, targetX = sx, targetY = sy) {
+    const app = this.app;
+    const anchor = fixedWorldAnchor || this.zoomAnchor(sx, sy);
+    const dist = app.cameraBase.z - anchor.z;
+    const tanH = Math.tan((app.camera.fov * DEG) / 2);
+    const ndcX = (targetX / app.width) * 2 - 1;
+    const ndcY = 1 - (targetY / app.height) * 2;
     this.zoomTarget = z1;
-    this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
+    this.panTarget.set(
+      anchor.x - app.cameraBase.x - ndcX * dist * tanH * (app.width / app.height) / z1,
+      anchor.y - app.cameraBase.y - ndcY * dist * tanH / z1,
+    );
     if (limit) this.clampPan();
-    return w1;
+    return (2 * tanH * dist) / (app.height * z1);
   }
 
 
