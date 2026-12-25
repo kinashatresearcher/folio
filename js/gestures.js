@@ -224,9 +224,8 @@ export class Gestures {
     if (g && g.mode === 'pinch' && this.pointers.size >= 2) {
       const [a, b] = [...this.pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      const rawZoom = clamp((g.z0 * dist) / g.d0, 0.85, 4);
-      if (rawZoom === 4) g.d0 = (g.z0 * dist) / 4;
-      const z1 = this.zoomForGesture(rawZoom); // (as close as it goes: back out from here, at once)
+      const z1 = clamp((g.z0 * dist) / g.d0, 0.85, 4);
+      if (z1 === 4) g.d0 = (g.z0 * dist) / 4; // (as close as it goes: back out from here, at once)
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
       if (g.hand && Math.max(Math.abs(dist - g.d0), Math.hypot(mx - g.mx, my - g.my)) < HAND.far) return;
