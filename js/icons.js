@@ -27,6 +27,8 @@ export const ICON = {
   share: svg('<path d="M12 14.6V3.4M8.2 7 12 3.2 15.8 7M8.4 10.4H5.8v10h12.4v-10h-2.6"/>'),
   up: svg('<path d="M12 18.8V5.6M6.2 11.2 12 5.4l5.8 5.8"/>'),
   down: svg('<path d="M12 5.2v13.2M6.2 12.8l5.8 5.8 5.8-5.8"/>'),
+  zoomIn: svg('<circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4 20 20M10.8 7.8v6M7.8 10.8h6"/>'),
+  zoomOut: svg('<circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4 20 20M7.8 10.8h6"/>'),
   reset: svg('<path d="M4.6 4.8v4.9h4.9M5 9.6a7.6 7.6 0 1 1-.5 4.6"/>'),
   clock: svg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/>'),
   // a book
