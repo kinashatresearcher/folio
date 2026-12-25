@@ -178,7 +178,7 @@ export class Shelf {
     this.rows.forEach((row, ri) =>
       row.entries.forEach((e, i) => {
         e.row = ri;
-        e.yaw = layout.mode !== 'case' && ri === r && i === Math.round(row.p) ? 0 : Math.PI / 2;
+        e.yaw = layout.mode !== 'case' && ri === r && i === Math.round(row.p) ? 0 : -Math.PI / 2;
         e.yawV.v = 0;
         if (!animate) e.off = null;
       }),
@@ -882,7 +882,7 @@ export class Shelf {
     for (let i = 0; i < n; i++) {
       const e = row.entries[i];
       const f = faceAllowed ? smoothstep(0, 1, clamp(1 - Math.abs(i - pc), 0, 1)) : 0;
-      const target = (Math.PI / 2) * (1 - f);
+      const target = -(Math.PI / 2) * (1 - f);
       const prev = e.yaw;
       e.yaw = dt > 0 ? smoothDamp(e.yaw, target, e.yawV, smoothT, dt) : target;
       if (Math.abs(e.yaw - prev) > 1e-5) moving = true;
