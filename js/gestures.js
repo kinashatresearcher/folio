@@ -234,13 +234,8 @@ export class Gestures {
         // begun in earnest: from here
         g.hand = false;
         this.holdView();
-        Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone(), worldAnchor: this.zoomAnchor(mx, my) });
+        Object.assign(g, { d0: dist || 1, z0: this.zoomTarget, mx, my, pan0: this.panTarget.clone() });
       }
-      // Apply the zoom and the midpoint movement as one transform. Clamping the
-      // zoom anchor before adding the two-finger pan shifts the anchor twice at an edge.
-      // Keep the original 3D point under the moving midpoint. Solve the camera
-      // position from the perspective projection instead of approximating pixels
-      // with a single depth and then applying a second pan correction.
       this.zoomAround(g.mx, g.my, g.z0, z1, g.pan0);
       // two-finger drag pans too
       const wpp = this.worldPerPx(z1);
