@@ -302,7 +302,7 @@ const LETTER = /[\p{L}\p{M}\p{N}\p{Sk}'’ʼ\u00ad]/u;
 const ONE = /[\u3400-\u9fff\uf900-\ufaff\ud840-\udfff]/;
 let words = null; // (which Chinese signs make a word, where the browser knows)
 
-/** The letter at a spot of the page: { line, i } (i between a line's a and b), or null further from any line than `slack` line heights. */
+/** The letter at a spot of the page: { line, i } (i between a line's a and b), or null further from any line than `slack` line heights. *//** The letter at a spot of the page: { line, i } (i between a line's a and b), or null further from any line than `slack` line heights. */
 export function letterAt(t, u, v, slack = Infinity, keep = null) {
   if (!t || !t.lines.length) return null;
   let best = null;
@@ -326,8 +326,24 @@ export function letterAt(t, u, v, slack = Infinity, keep = null) {
     }
   }
   if (!best || far > slack) return null;
+
+  // PDF text extraction is not guaranteed to store glyphs from left to right.
+  // Arabic runs are commonly stored right to left; a monotonic scan here can
+  // therefore select the opposite end of the line. Find the nearest glyph
+  // interval instead of assuming an ordering for xs/xe (or ys/ye).
   let i = best.a;
-  while (i < best.b - 1 && (best.down ? t.ye[i] < v : t.xe[i] < u)) i++;
+  let nearest = Infinity;
+  for (let j = best.a; j < best.b; j++) {
+    const lo = best.down ? Math.min(t.ys[j], t.ye[j]) : Math.min(t.xs[j], t.xe[j]);
+    const hi = best.down ? Math.max(t.ys[j], t.ye[j]) : Math.max(t.xs[j], t.xe[j]);
+    const at = best.down ? v : u;
+    const distance = at < lo ? lo - at : at > hi ? at - hi : 0;
+    if (distance < nearest) {
+      nearest = distance;
+      i = j;
+      if (distance === 0) break;
+    }
+  }
   return { line: best, i };
 }
 
