@@ -164,7 +164,7 @@ export class Reader {
     this.prepare();
     const book = this.model;
     book.use(d, { cover, back, spine, cloth, hurt: entry.model.hurt });
-    book.group.position.set(d.center.x, -d.center.y, -d.center.z);
+    book.group.position.copy(d.center).multiplyScalar(-1);
     this.root.add(book.group);
     this.reach = OpenBook.reach(d);
     // lit as it will lie open, a little every frame while it's lifted off the shelf
@@ -979,8 +979,6 @@ export class Reader {
 
   // =============================================================== which page lies where (leaves.js)
   spreadPages(s = this.s) {
-    // pagesAt() already matches the physical leaf: its front is on the right, its back on the left.
-    // Swapping these sides for RTL put the first Arabic page on the left and contradicted the leaf geometry.
     return pagesAt(this.d.from, this.d.pages, s);
   }
 
@@ -989,16 +987,13 @@ export class Reader {
     return spreadOf(this.d.from, n);
   }
   sideWith(n) {
-    // Page placement follows the physical leaf: the front is on the right, the back on the left.
-    // Text direction does not change which side of a sheet a PDF page is printed on.
     return onRight(this.d.from, n) ? 1 : 0;
   }
 
-  /** The two physical sides of leaf k: page numbers, null for a side with nothing on it. */
+  /** The two sides of leaf k: page numbers, null for a side with nothing on it. */
   sidesOf(k) {
     const { from, pages } = this.d;
     const on = (n) => (n >= firstInside(from) && n <= pages ? n : null);
-    // The front of a leaf lies on the right; its back lies on the left in both reading directions.
     return [on(2 * k + from), on(2 * k + from + 1)];
   }
   leafWith(n) {
@@ -1105,21 +1100,22 @@ export class Reader {
     }
     switch (k) {
       case 'ArrowRight':
-        this.meta.rtl ? this.prev() : this.next();
-        return true;
-      case 'ArrowLeft':
-        this.meta.rtl ? this.next() : this.prev();
-        return true;
-      case 'PageDown':
-      case ' ':
         this.next();
         return true;
-      case 'PageUp':
+      case 'ArrowLeft':
         this.prev();
+        return true;
+      // (reading on: to the left in a book that is read from right to left)
+      case 'PageDown':
+      case ' ':
+        this.meta.rtl ? this.prev() : this.next();
+        return true;
+      case 'PageUp':
+        this.meta.rtl ? this.next() : this.prev();
         return true;
       case 'Home':
       case 'End':
-        this.jumpTo(k === 'End' ? this.d.leaves : 0);
+        this.jumpTo((k === 'End') === !this.meta.rtl ? this.d.leaves : 0);
         return true;
       case 'Enter':
       case 'F3':
