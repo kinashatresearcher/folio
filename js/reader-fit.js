@@ -3,7 +3,7 @@
 import { FLAG } from './markers.js';
 import { SHELF_Z } from './shelf.js';
 import * as THREE from 'three';
-import { lerp, smoothstep } from './anim.js';
+import { lerp } from './anim.js';
 import { DEG, READ_PITCH, _P, _T, _e, _q, _v } from './reader-common.js';
 
 // The reading view. The open book is fitted to the whole screen, measured as it
@@ -156,8 +156,8 @@ export class ReaderFit {
   readPose(out, z = this.zoom) {
     const fit = this.readFit();
     const d = this.d;
-    // flatten the tilt when zoomed in so text is not foreshortened
-    const pitch = lerp(READ_PITCH, -5 * DEG, smoothstep(1.02, 1.7, z));
+    // Keep the book's reading angle fixed while zooming: magnification must not tilt the book.
+    const pitch = READ_PITCH;
     out.quat.setFromEuler(_e.set(pitch, 0, 0, 'YXZ'));
     out.scale = fit.scale;
     // anchor: the gutter, a little above the boards
