@@ -566,17 +566,14 @@ export class Gestures {
     // so changing magnification does not make the page slide away from it.
     const point = this.bookPoint(sx, sy);
     const worldZ = point ? point.applyMatrix4(this.model.group.matrixWorld).z : this.root.position.z;
-    // bookPoint() is measured through the camera as it is actually shown,
-    // which may still be easing toward the previous zoom/pan target. Anchor
-    // from that live view, not from a stale gesture-start zoom: otherwise fast
-    // wheel steps and pinch updates make the page drift away from the fingers.
-    const liveZoom = this.app.camera.zoom || this.zoom;
-    const livePanX = this.app.camera.position.x - this.app.cameraBase.x;
-    const livePanY = this.app.camera.position.y - this.app.cameraBase.y;
-    const w0 = this.worldPerPx(liveZoom, worldZ);
+    // Use the same view snapshot for both sides of the transform. In a pinch,
+    // z0 and pan0 are captured when the two fingers land; recalculating from the
+    // camera's partly-updated frame on every pointer event compounds the motion
+    // and makes the page drift sideways under the fingers.
+    const w0 = this.worldPerPx(z0, worldZ);
     const w1 = this.worldPerPx(z1, worldZ);
     this.zoomTarget = z1;
-    this.panTarget.set(livePanX + ax * (w0 - w1), livePanY - ay * (w0 - w1));
+    this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
     if (limit) this.clampPan();
     return w1;
   }
@@ -584,7 +581,9 @@ export class Gestures {
 
   setZoom(z) {
     z = clamp(z, 0.85, 4);
-    this.zoomAround(this.app.width / 2, this.app.height / 2, this.zoomTarget, z, this.panTarget.clone());
+    // Start from the view actually on screen, not a destination still easing in.
+    this.holdView();
+    this.zoomAround(this.app.width / 2, this.app.height / 2, this.zoom, z, this.pan.clone());
     // A button press is a deliberate new destination, not a continuation of
     // velocity left by a previous drag or pinch.
     this.zoomV.v = this.panVX.v = this.panVY.v = 0;
