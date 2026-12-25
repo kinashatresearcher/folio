@@ -59,6 +59,10 @@ export class Gestures {
   /** Pointer → page under it (only leaves at rest). u from the page's own left edge, v from its head; uvx out from the spine. */
   hitPage(x, y) {
     if (!this.active) return null;
+    // Pointer hit-testing must use the current camera matrices, especially
+    // while zoom/pan easing is in flight or a Pencil sample arrives between frames.
+    this.app.camera.updateMatrixWorld(true);
+    this.model.group.updateWorldMatrix(true, false);
     this.raycaster.setFromCamera(this.ndc(x, y), this.app.camera);
     const meshes = [];
     for (const leaf of this.leafOf.values()) if (leaf.resting) meshes.push(leaf.mesh);
